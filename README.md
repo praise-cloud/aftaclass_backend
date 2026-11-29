@@ -47,3 +47,6 @@ Deploy the `aftaclass_backend` repository as a Render **Web Service**. Leave **R
 | `PUT` | `/lessons/:id` | Updates any attribute of a lesson in the `lessons` collection (e.g. `availableSeats`). |
 | `GET` | `/search?q=...` | **[Challenge]** Searches lessons across attributes (`title`, `subject`, `location`, `price`, `availableSeats`, etc.). |
 | `GET` | `/enrolment/:lessonid` | **[Challenge]** Returns the total purchased slots (enrolment) for a lesson. |
+| `GET` | `/cart/:cartId` | Returns the items in a shopping cart. |
+| `POST` | `/cart/:cartId/items` | Adds one seat for `{ "lessonId": 1 }` to the shopping cart. |
+| `DELETE` | `/cart/:cartId/items/:lessonId` | Removes one seat for a lesson from the shopping cart. |

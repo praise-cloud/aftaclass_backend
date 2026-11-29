@@ -9,16 +9,10 @@ require('dotenv').config({ path: path.join(__dirname, '.env') })
 const app = express()
 const port = process.env.PORT || 3002
 
-// 1. Logger Middleware: outputs all requests to the server console
-app.use((req, res, next) => {
-  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`)
-  next()
-})
-
 // Enable CORS (Access-Control-Allow-Origin is required for browser fetch from GitHub Pages / localhost)
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS')
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
   if (req.method === 'OPTIONS') {
     return res.sendStatus(200)
@@ -28,6 +22,12 @@ app.use((req, res, next) => {
 
 // Parse JSON request bodies
 app.use(express.json())
+
+// 1. Logger Middleware: outputs all requests to the server console
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`)
+  next()
+})
 
 // Allow optional /api prefix (e.g. /api/lessons -> /lessons)
 app.use((req, res, next) => {
@@ -239,6 +239,72 @@ app.get('/enrolment/:lessonid', async (req, res) => {
       enrolment,
       availableSeats: lesson.availableSeats
     })
+  } catch (error) {
+    res.status(500).json({ error: error.message })
+  }
+})
+
+// In-memory shopping cart storage: { cartId: { lessonId: quantity } }
+const carts = {}
+
+async function getCartItems(cartId) {
+  const cart = carts[cartId] || {}
+  const lessons = await lessonsCollection.find({}).sort({ id: 1 }).toArray()
+  return lessons
+    .filter((lesson) => cart[lesson.id])
+    .map((lesson) => ({ ...lesson, quantity: cart[lesson.id] }))
+}
+
+// GET /cart/:cartId: return shopping cart items
+app.get('/cart/:cartId', async (req, res) => {
+  try {
+    const items = await getCartItems(req.params.cartId)
+    res.json({ items })
+  } catch (error) {
+    res.status(500).json({ error: error.message })
+  }
+})
+
+// POST /cart/:cartId/items: add one seat to the shopping cart
+app.post('/cart/:cartId/items', async (req, res) => {
+  try {
+    const cartId = req.params.cartId
+    const lessonId = Number((req.body || {}).lessonId)
+    const lesson = await lessonsCollection.findOne({ id: lessonId })
+
+    if (!lesson) {
+      return res.status(404).json({ error: 'Lesson not found.' })
+    }
+
+    if (!carts[cartId]) carts[cartId] = {}
+    const currentQty = carts[cartId][lessonId] || 0
+    if (currentQty >= lesson.availableSeats) {
+      return res.status(409).json({ error: 'This lesson is fully booked.' })
+    }
+
+    carts[cartId][lessonId] = currentQty + 1
+    const items = await getCartItems(cartId)
+    res.status(201).json({ items })
+  } catch (error) {
+    res.status(500).json({ error: error.message })
+  }
+})
+
+// DELETE /cart/:cartId/items/:lessonId: remove one seat from the shopping cart
+app.delete('/cart/:cartId/items/:lessonId', async (req, res) => {
+  try {
+    const cartId = req.params.cartId
+    const lessonId = Number(req.params.lessonId)
+
+    if (carts[cartId] && carts[cartId][lessonId]) {
+      carts[cartId][lessonId] -= 1
+      if (carts[cartId][lessonId] <= 0) {
+        delete carts[cartId][lessonId]
+      }
+    }
+
+    const items = await getCartItems(cartId)
+    res.json({ items })
   } catch (error) {
     res.status(500).json({ error: error.message })
   }
