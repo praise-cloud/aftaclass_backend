@@ -1,6 +1,6 @@
 # AftaClass Backend
 
-The Node.js and Express REST API for AftaClass lives in this directory. It connects to MongoDB Atlas using the native Node.js `mongodb` driver and implements the middleware and REST endpoints required by the CST3144 coursework brief.
+The Node.js and Express REST API for AftaClass. It connects to MongoDB Atlas using the native Node.js `mongodb` driver and implements the middleware and REST endpoints required by the CST3144 coursework brief.
 
 ## Architecture
 
@@ -15,7 +15,7 @@ Vue frontend (GitHub Pages) ── fetch / REST API ──> Express (Render) ─
 
 Requirements: Node.js, npm, and a MongoDB Atlas connection string.
 
-1. Create `backend/.env` with:
+1. Create `.env` in the backend directory with:
 
    ```env
    MONGODB_URI=your_mongodb_atlas_connection_string
@@ -34,7 +34,7 @@ Never commit `.env` or share its connection string.
 
 ## Render deployment
 
-Deploy this repository as a Render **Web Service**. In Render settings, set **Root Directory** to `backend`, the build command to `npm ci`, the start command to `npm start`, and add `MONGODB_URI` in the Render environment variables. Render supplies `PORT`.
+Deploy the `aftaclass_backend` repository as a Render **Web Service**. Leave **Root Directory** blank (repository root), set the build command to `npm ci`, the start command to `npm start`, and add `MONGODB_URI` in the Render environment variables. Render supplies `PORT`.
 
 ## Middleware and API
 
